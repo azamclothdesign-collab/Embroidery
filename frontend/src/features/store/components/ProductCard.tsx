@@ -23,7 +23,7 @@ export function ProductCard({ product, locale, t, priority = false }: { product:
               alt={name}
               decoding="async"
               {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
-              className="max-h-full max-w-full object-contain object-center transition duration-500 group-hover:scale-[1.04]"
+              className="max-h-full max-w-full object-contain object-center"
               srcSet={`${mediaUrl(image, 400)} 400w, ${mediaUrl(image, 800)} 800w, ${mediaUrl(image, 1600)} 1600w`}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             />

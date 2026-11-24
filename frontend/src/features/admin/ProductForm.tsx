@@ -12,17 +12,29 @@ import { ImagesField, ZipField, type PackageInfo } from "./uploads";
 
 const FORMATS = ["DST", "EMB"] as const;
 
-export function ProductForm({ product, categories, siteUrl }: { product: Product | null; categories: Category[]; siteUrl: string }) {
+export function ProductForm({
+  product,
+  categories,
+  siteUrl,
+  initialCategoryId,
+}: {
+  product: Product | null;
+  categories: Category[];
+  siteUrl: string;
+  initialCategoryId?: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [slugTouched, setSlugTouched] = useState(product !== null);
+  const preselectedCategory =
+    initialCategoryId !== undefined && categories.some((c) => c.id === initialCategoryId) ? initialCategoryId : undefined;
   const [v, setV] = useState({
     nameEn: product?.name.en ?? "",
     nameUr: product?.name.ur ?? "",
     slug: product?.slug ?? "",
-    categoryId: product?.category.id ?? categories[0]?.id ?? "",
-    price: fromMinor(product?.priceMinor ?? null),
+    categoryId: product?.category.id ?? preselectedCategory ?? categories[0]?.id ?? "",
+    price: product ? fromMinor(product.priceMinor) : "1000",
     salePrice: fromMinor(product?.salePriceMinor ?? null),
     formats: (() => {
       const allowed = new Set<string>(FORMATS);
@@ -31,14 +43,14 @@ export function ProductForm({ product, categories, siteUrl }: { product: Product
     })(),
     hoopSize: product?.hoopSize ?? "",
     stitchCount: product?.stitchCount ? String(product.stitchCount) : "",
-    descriptionEn: product?.description.en ?? "",
-    descriptionUr: product?.description.ur ?? "",
+    descriptionEn: product?.description.en ?? "EMB + DST = Complet Desigen",
+    descriptionUr: product?.description.ur ?? "EMB + DST = مکمل ڈیزائن",
     images: product?.images ?? [],
-    status: product?.status ?? "draft",
+    status: product?.status ?? "published",
     isFeatured: product?.isFeatured ?? false,
-    seoTitleEn: product?.seoTitle.en ?? "",
+    seoTitleEn: product?.seoTitle.en ?? "Embroidery Desigen EMB",
     seoTitleUr: product?.seoTitle.ur ?? "",
-    seoDescriptionEn: product?.seoDescription.en ?? "",
+    seoDescriptionEn: product?.seoDescription.en ?? "Embroidery Desigen EMB",
     seoDescriptionUr: product?.seoDescription.ur ?? "",
   });
   const [pkg, setPkg] = useState<PackageInfo | null>(product?.package ?? null);

@@ -64,7 +64,7 @@ export function CartView({ locale, labels }: { locale: Locale; labels: CartLabel
           {cart.items.map((item) => (
             <li key={item.slug} className="flex items-center gap-4 p-4">
               <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-sand">
-                {item.image !== null && <Image src={item.image} alt="" fill sizes="80px" className="object-cover" />}
+                {item.image !== null && <Image src={item.image} alt="" fill sizes="80px" className="object-contain object-center" />}
               </div>
               <div className="min-w-0 flex-1">
                 <Link href={`/${locale}/d/${item.slug}`} className="block truncate font-semibold hover:text-saffron-strong">

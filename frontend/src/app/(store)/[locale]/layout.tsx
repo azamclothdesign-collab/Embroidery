@@ -11,6 +11,7 @@ import { Header } from "@/features/store/components/Header";
 import { WhatsAppButton } from "@/features/store/components/WhatsAppButton";
 import { getMethods, getStorefront } from "@/features/store/data";
 import { dirFor, getDictionary, isLocale } from "@/lib/i18n";
+import { mediaUrl } from "@/lib/mediaLoader";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { pick } from "@/lib/types";
@@ -29,10 +30,11 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const storefront = await getStorefront();
+  const logo = storefront.store.logo;
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: pick(storefront.store.name, locale),
-    icons: { icon: "/favicon.svg" },
+    icons: { icon: logo.length > 0 ? mediaUrl(logo, 400) : "/favicon.svg" },
     formatDetection: { telephone: false },
   };
 }

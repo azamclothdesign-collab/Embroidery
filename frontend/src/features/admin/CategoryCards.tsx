@@ -23,7 +23,7 @@ export function CategoryCards({ items }: { items: Category[] }) {
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
               >
                 <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand">
-                  {category.image !== null ? <Image src={category.image} alt="" fill sizes="64px" className="object-cover" /> : <FolderTree className="size-5 text-muted" aria-hidden />}
+                  {category.image !== null ? <Image src={category.image} alt="" fill sizes="64px" className="object-contain object-center" /> : <FolderTree className="size-5 text-muted" aria-hidden />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-teal">{category.name.en}</span>

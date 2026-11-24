@@ -38,7 +38,7 @@ export function CategoryGrid({ categories, locale, t }: { categories: Category[]
                   alt=""
                   decoding="async"
                   {...(index < 4 ? {} : { loading: "lazy" as const })}
-                  className="max-h-full max-w-full object-contain object-center transition duration-500 group-hover:scale-[1.04]"
+                  className="max-h-full max-w-full object-contain object-center"
                   srcSet={`${mediaUrl(category.image, 400)} 400w, ${mediaUrl(category.image, 800)} 800w, ${mediaUrl(category.image, 1600)} 1600w`}
                   sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                 />

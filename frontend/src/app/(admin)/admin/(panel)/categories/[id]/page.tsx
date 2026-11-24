@@ -36,7 +36,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
           ? {}
           : {
               description: `${category.productCount} published designs`,
-              actions: <DeleteButton kind="category" id={category.id} redirectTo="/admin/categories" />,
+              actions: (
+                <div className="flex items-center gap-2">
+                  <Link href={`/admin/products/new?categoryId=${category.id}`} className="btn btn-primary">
+                    Add design
+                  </Link>
+                  <DeleteButton kind="category" id={category.id} redirectTo="/admin/categories" />
+                </div>
+              ),
             })}
       />
       <CategoryForm key={category?.updatedAt ?? "new"} category={category} siteUrl={SITE_URL} />

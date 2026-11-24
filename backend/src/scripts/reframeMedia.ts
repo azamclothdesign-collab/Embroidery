@@ -5,8 +5,9 @@ import { writeImageVariantsFrom } from "../features/media/images.ts";
 import { dirs, ensureStorage } from "../platform/storage.ts";
 
 /**
- * Re-crops every existing media set in place so storefront galleries center
- * the embroidery artwork (drops Wilcom canvas / empty fabric margins).
+ * Re-encodes every existing media set in place (aspect-preserving resize only).
+ * Does not crop. Cannot restore pixels already removed by older crop pipelines —
+ * re-upload those originals from admin if edges are missing.
  *
  *   cd backend && npm run reframe:media
  *
@@ -26,7 +27,7 @@ async function main(): Promise<void> {
     ),
   ].sort();
 
-  console.log(`Reframing ${ids.length} media set(s) in ${dirs.media}`);
+  console.log(`Re-encoding ${ids.length} media set(s) in ${dirs.media} (no crop)`);
   let ok = 0;
   let failed = 0;
 

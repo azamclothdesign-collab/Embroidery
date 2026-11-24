@@ -94,7 +94,7 @@ export function ProductTable({ products }: { products: Product[] }) {
                   <td className="px-3 py-3">
                     <span className="flex items-center gap-3 font-semibold">
                       <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sand">
-                        {product.images[0] !== undefined ? <Image src={product.images[0]} alt="" fill sizes="44px" className="object-cover" /> : <ImageOff className="size-4 text-muted" aria-hidden />}
+                        {product.images[0] !== undefined ? <Image src={product.images[0]} alt="" fill sizes="44px" className="object-contain object-center" /> : <ImageOff className="size-4 text-muted" aria-hidden />}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-teal">{product.name.en}</span>

@@ -2,7 +2,7 @@
 
 import { FileArchive, ImagePlus, Loader2, Star, Trash2, UploadCloud } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -42,14 +42,26 @@ function upload<T>(kind: "image" | "package", file: File, onProgress: (percent: 
   });
 }
 
+const IMAGE_ACCEPT =
+  "image/jpeg,image/jpg,image/pjpeg,image/png,image/webp,image/avif,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.avif,.gif";
+
+function isFileDrag(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer.types).includes("Files");
+}
+
 export function ImagesField({ value, onChange, max = 8, label = "Images" }: { value: string[]; onChange: (next: string[]) => void; max?: number; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [fileDrag, setFileDrag] = useState(false);
+  const canReorder = value.length > 1 && max > 1;
 
-  const add = async (files: FileList | null) => {
+  const add = async (files: FileList | File[] | null) => {
     if (files === null) return;
+    const list = Array.isArray(files) ? files : Array.from(files);
     let next = [...value];
-    for (const file of Array.from(files).slice(0, max - next.length)) {
+    for (const file of list.slice(0, max - next.length)) {
       try {
         setBusy(0);
         const result = await upload<{ path: string }>("image", file, setBusy);
@@ -63,21 +75,95 @@ export function ImagesField({ value, onChange, max = 8, label = "Images" }: { va
     if (input.current !== null) input.current.value = "";
   };
 
+  const reorder = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= value.length || to >= value.length) return;
+    const next = [...value];
+    const [item] = next.splice(from, 1);
+    if (item === undefined) return;
+    next.splice(to, 0, item);
+    onChange(next);
+  };
+
   return (
     <div>
       <p className="field-label">{label}</p>
-      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+      <ul
+        className={cn("grid grid-cols-3 gap-3 sm:grid-cols-4", fileDrag && value.length < max && "rounded-xl ring-2 ring-saffron ring-offset-2 ring-offset-paper")}
+        onDragOver={(event) => {
+          if (!isFileDrag(event) || busy !== null || value.length >= max) return;
+          event.preventDefault();
+          setFileDrag(true);
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          setFileDrag(false);
+        }}
+        onDrop={(event) => {
+          if (!isFileDrag(event)) return;
+          event.preventDefault();
+          setFileDrag(false);
+          if (busy !== null || value.length >= max) return;
+          void add(event.dataTransfer.files);
+        }}
+      >
         {value.map((path, index) => (
-          <li key={path} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-sand">
-            <Image src={path} alt="" fill sizes="160px" className="object-contain" />
+          <li
+            key={path}
+            draggable={canReorder}
+            onDragStart={(event) => {
+              if (!canReorder) return;
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", String(index));
+              setDragIndex(index);
+            }}
+            onDragEnd={() => {
+              setDragIndex(null);
+              setOverIndex(null);
+            }}
+            onDragOver={(event) => {
+              if (isFileDrag(event)) return;
+              if (!canReorder || dragIndex === null) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              setOverIndex(index);
+            }}
+            onDrop={(event) => {
+              if (isFileDrag(event)) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const from = Number.parseInt(event.dataTransfer.getData("text/plain"), 10);
+              reorder(Number.isFinite(from) ? from : (dragIndex ?? -1), index);
+              setDragIndex(null);
+              setOverIndex(null);
+            }}
+            className={cn(
+              "group relative aspect-square overflow-hidden rounded-xl border border-line bg-sand",
+              canReorder && "cursor-grab active:cursor-grabbing",
+              dragIndex === index && "opacity-50",
+              overIndex === index && dragIndex !== index && "ring-2 ring-saffron",
+            )}
+          >
+            <Image src={path} alt="" fill sizes="160px" className="pointer-events-none object-contain" />
             {index === 0 && <span className="absolute start-1.5 top-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">Cover</span>}
             <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-ink/60 p-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
               {index > 0 && (
-                <button type="button" className="flex size-8 items-center justify-center rounded-full bg-paper" aria-label="Make cover image" onClick={() => onChange([path, ...value.filter((p) => p !== path)])}>
+                <button
+                  type="button"
+                  className="flex size-8 items-center justify-center rounded-full bg-paper"
+                  aria-label="Make cover image"
+                  onClick={() => onChange([path, ...value.filter((p) => p !== path)])}
+                  onDragStart={(event) => event.preventDefault()}
+                >
                   <Star className="size-4" aria-hidden />
                 </button>
               )}
-              <button type="button" className="flex size-8 items-center justify-center rounded-full bg-paper text-danger" aria-label="Remove image" onClick={() => onChange(value.filter((p) => p !== path))}>
+              <button
+                type="button"
+                className="flex size-8 items-center justify-center rounded-full bg-paper text-danger"
+                aria-label="Remove image"
+                onClick={() => onChange(value.filter((p) => p !== path))}
+                onDragStart={(event) => event.preventDefault()}
+              >
                 <Trash2 className="size-4" aria-hidden />
               </button>
             </div>
@@ -89,7 +175,10 @@ export function ImagesField({ value, onChange, max = 8, label = "Images" }: { va
               type="button"
               onClick={() => input.current?.click()}
               disabled={busy !== null}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-sm text-ink-soft hover:border-ink/40 hover:bg-sand"
+              className={cn(
+                "flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-sm text-ink-soft hover:border-ink/40 hover:bg-sand",
+                fileDrag ? "border-saffron bg-saffron-soft/40" : "border-line",
+              )}
             >
               {busy !== null ? <Loader2 className="size-6 animate-spin" aria-hidden /> : <ImagePlus className="size-6" aria-hidden />}
               {busy !== null ? `${busy}%` : "Add image"}
@@ -97,8 +186,10 @@ export function ImagesField({ value, onChange, max = 8, label = "Images" }: { va
           </li>
         )}
       </ul>
-      <input ref={input} type="file" accept="image/jpeg,image/jpg,image/pjpeg,image/png,image/webp,image/avif,image/gif,.jpg,.jpeg,.jfif,.png,.webp,.avif,.gif" multiple hidden onChange={(e) => void add(e.target.files)} />
-      <p className="field-help">JPG/JFIF, PNG, WebP or GIF (not HEIC). Any size or aspect ratio. Shown in full (not cropped). First image is the cover.</p>
+      <input ref={input} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => void add(e.target.files)} />
+      <p className="field-help">
+        JPG/JFIF, PNG, WebP or GIF (not HEIC). Drag to reorder; drop files to upload. First image is the cover.
+      </p>
     </div>
   );
 }

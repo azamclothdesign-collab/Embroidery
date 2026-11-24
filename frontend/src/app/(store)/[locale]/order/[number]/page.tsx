@@ -143,7 +143,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             <li key={line.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
               <div className="flex flex-1 items-center gap-4">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-sand">
-                  {line.image !== null && <Image src={line.image} alt="" fill sizes="64px" className="object-cover" />}
+                  {line.image !== null && <Image src={line.image} alt="" fill sizes="64px" className="object-contain object-center" />}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{pick(line.name, locale)}</p>

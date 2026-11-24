@@ -170,7 +170,7 @@ export function CheckoutForm({ locale, labels, cartLabels }: { locale: Locale; l
           {cart.items.map((item) => (
             <li key={item.slug} className="flex items-center gap-3">
               <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-sand">
-                {item.image !== null && <Image src={item.image} alt="" fill sizes="48px" className="object-cover" />}
+                {item.image !== null && <Image src={item.image} alt="" fill sizes="48px" className="object-contain object-center" />}
               </div>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.name}</span>
               <span className="text-sm">{formatPrice(item.salePriceMinor ?? item.priceMinor, locale)}</span>

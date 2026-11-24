@@ -92,7 +92,7 @@ export function CartDrawer({ locale, labels }: { locale: Locale; labels: CartDra
                   {cart.items.map((item) => (
                     <li key={item.slug} className="flex items-center gap-4 py-4">
                       <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-sand">
-                        {item.image !== null && <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />}
+                        {item.image !== null && <Image src={item.image} alt="" fill sizes="64px" className="object-contain object-center" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <Link
