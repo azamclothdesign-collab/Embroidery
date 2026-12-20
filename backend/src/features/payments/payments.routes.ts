@@ -12,6 +12,10 @@ import { markOrderPaid } from "./markPaid.ts";
 import { getMethod, listMethods, maskForAdmin, methodUpdate, publicMethods, requireActiveMethod, saveMethod } from "./methods.repo.ts";
 import { METHOD_CODES } from "./methodSpecs.ts";
 import { newReference, providers } from "./providers/index.ts";
+import { unreachableMessage } from "./providers/types.ts";
+
+const GATEWAY_NAMES: Record<string, string> = { jazzcash: "JazzCash", easypaisa: "Easypaisa", payfast: "PayFast" };
+const gatewayName = (code: string) => GATEWAY_NAMES[code] ?? code;
 
 const codeParam = z.object({ code: z.enum(METHOD_CODES) });
 
@@ -84,7 +88,12 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
     const order = await findOrder({ number });
     const provider = providers[order.paymentMethod];
     if (provider === undefined) return { status: "manual", message: "Manual method: verify the receipt yourself" };
-    const result = await provider.inquire(order, await getMethod(order.paymentMethod));
+    let result;
+    try {
+      result = await provider.inquire(order, await getMethod(order.paymentMethod));
+    } catch (error) {
+      return { status: "unknown", message: await unreachableMessage(error, gatewayName(order.paymentMethod)) };
+    }
     await recordPaymentEvent({ orderId: order.id, provider: order.paymentMethod, kind: "inquiry", eventKey: null, verified: true, payload: result.raw });
     if (result.status === "paid") {
       const paid = await markOrderPaid({

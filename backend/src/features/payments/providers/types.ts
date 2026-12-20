@@ -23,19 +23,96 @@ export type Provider = {
 
 const TIMEOUT_MS = 15_000;
 
+/** Connection-level failures worth one retry (gateways often drop the first socket). */
+const RETRYABLE = new Set(["ECONNRESET", "ECONNREFUSED", "EPIPE", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"]);
+
+/** Low-level code behind Node's generic "fetch failed" (e.g. ECONNRESET, ENOTFOUND). */
+export function networkErrorCode(error: unknown): string {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && typeof current === "object" && current !== null; depth += 1) {
+    const { code, name } = current as { code?: unknown; name?: unknown };
+    if (typeof code === "string" && code.length > 0) return code;
+    if (name === "TimeoutError" || name === "AbortError") return "ETIMEDOUT";
+    current = (current as { cause?: unknown }).cause;
+  }
+  return "";
+}
+
+/** Plain-language reason for a failed gateway call, shown to the admin. */
+export function describeNetworkError(error: unknown, gateway: string): string {
+  const code = networkErrorCode(error);
+  switch (code) {
+    case "ECONNRESET":
+    case "EPIPE":
+    case "UND_ERR_SOCKET":
+      return `${gateway} closed the connection from this server (${code}). Gateways do this when the server's IP address is not on their allowlist.`;
+    case "ECONNREFUSED":
+      return `${gateway} refused the connection (${code}). The gateway may be down, or this server's IP is blocked.`;
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return `This server could not look up ${gateway}'s address (${code}). Check the server's DNS or internet connection.`;
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+      return `${gateway} did not answer within ${TIMEOUT_MS / 1000} seconds (${code}). Its firewall may be silently dropping this server's IP.`;
+    case "CERT_HAS_EXPIRED":
+    case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+    case "SELF_SIGNED_CERT_IN_CHAIN":
+    case "DEPTH_ZERO_SELF_SIGNED_CERT":
+    case "ERR_TLS_CERT_ALTNAME_INVALID":
+      return `${gateway}'s HTTPS certificate was rejected (${code}).`;
+    default: {
+      const message = error instanceof Error ? error.message : String(error);
+      return code.length > 0 ? `${message} (${code})` : message;
+    }
+  }
+}
+
+/** Best-effort public outbound IP of this server, so the admin can give it to the gateway. */
+export async function publicIp(): Promise<string | null> {
+  try {
+    const response = await fetch("https://api.ipify.org", { signal: AbortSignal.timeout(4_000) });
+    const text = (await response.text()).trim();
+    return /^[0-9a-f.:]{3,45}$/i.test(text) ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Full admin message for an unreachable gateway, including this server's IP when known. */
+export async function unreachableMessage(error: unknown, gateway: string): Promise<string> {
+  const reason = describeNetworkError(error, gateway);
+  const code = networkErrorCode(error);
+  const blocked = ["ECONNRESET", "EPIPE", "UND_ERR_SOCKET", "ECONNREFUSED", "ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT"].includes(code);
+  if (!blocked) return `Could not reach ${gateway}: ${reason}`;
+  const ip = await publicIp();
+  const ask = ip === null
+    ? `Ask ${gateway} merchant support to allowlist this server's public IP address.`
+    : `Ask ${gateway} merchant support to allowlist this server's IP: ${ip}.`;
+  return `Could not reach ${gateway}: ${reason} ${ask}`;
+}
+
 /** fetch with a deadline; returns status + raw text, never throws on HTTP errors. */
 export async function postWithTimeout(
   url: string,
   init: { headers: Record<string, string>; body: string },
 ): Promise<{ status: number; text: string }> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "user-agent": "EmbroideryStore/1.0", ...init.headers },
-    body: init.body,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    redirect: "error",
-  });
-  return { status: response.status, text: (await response.text()).slice(0, 20_000) };
+  const attempt = async () => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "user-agent": "EmbroideryStore/1.0", ...init.headers },
+      body: init.body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: "error",
+    });
+    return { status: response.status, text: (await response.text()).slice(0, 20_000) };
+  };
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!RETRYABLE.has(networkErrorCode(error))) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    return attempt();
+  }
 }
 
 export function safeJson(text: string): Record<string, unknown> | null {

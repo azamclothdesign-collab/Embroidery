@@ -4,7 +4,7 @@ import { safeEqual } from "../../../platform/crypto.ts";
 import type { Order } from "../../orders/orders.repo.ts";
 import type { PaymentMethod } from "../methods.repo.ts";
 import { endpointsFor } from "../methodSpecs.ts";
-import { pktParts, postWithTimeout, safeJson, str, type Provider } from "./types.ts";
+import { pktParts, postWithTimeout, safeJson, str, unreachableMessage, type Provider } from "./types.ts";
 
 /**
  * JazzCash Hosted Checkout (Page Redirection v1.1).
@@ -109,7 +109,7 @@ export const jazzcash: Provider = {
       }
       return { ok: false, message: `JazzCash did not accept the credentials: ${result.message || "no response code"}` };
     } catch (error) {
-      return { ok: false, message: `Could not reach JazzCash: ${(error as Error).message}` };
+      return { ok: false, message: await unreachableMessage(error, "JazzCash") };
     }
   },
 };

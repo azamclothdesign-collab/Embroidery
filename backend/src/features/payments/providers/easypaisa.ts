@@ -3,7 +3,7 @@ import { config } from "../../../platform/config.ts";
 import type { Order } from "../../orders/orders.repo.ts";
 import type { PaymentMethod } from "../methods.repo.ts";
 import { endpointsFor } from "../methodSpecs.ts";
-import { pktParts, postWithTimeout, safeJson, str, type Provider } from "./types.ts";
+import { pktParts, postWithTimeout, safeJson, str, unreachableMessage, type Provider } from "./types.ts";
 
 /**
  * Easypaisa "Easypay" hosted checkout (Index.jsf → auth_token → Confirm.jsf).
@@ -84,7 +84,7 @@ export const easypaisa: Provider = {
       }
       return { ok: false, message: `Easypaisa did not accept the API credentials: ${result.message || "no response"}` };
     } catch (error) {
-      return { ok: false, message: `Could not reach Easypaisa: ${(error as Error).message}` };
+      return { ok: false, message: await unreachableMessage(error, "Easypaisa") };
     }
   },
 };

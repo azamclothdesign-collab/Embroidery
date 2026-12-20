@@ -3,7 +3,7 @@ import { config } from "../../../platform/config.ts";
 import type { Order } from "../../orders/orders.repo.ts";
 import type { PaymentMethod } from "../methods.repo.ts";
 import { endpointsFor } from "../methodSpecs.ts";
-import { pktParts, postWithTimeout, safeJson, str, type Provider } from "./types.ts";
+import { pktParts, postWithTimeout, safeJson, str, unreachableMessage, type Provider } from "./types.ts";
 
 /**
  * PayFast (APPS, Pakistan) hosted checkout.
@@ -123,7 +123,7 @@ export const payfast: Provider = {
       const reason = str(result.json.errorDescription) || str(result.json.message) || str(result.json.Message);
       return { ok: false, message: `PayFast rejected the credentials: ${reason || `HTTP ${result.status}`}` };
     } catch (error) {
-      return { ok: false, message: `Could not reach PayFast: ${(error as Error).message}` };
+      return { ok: false, message: await unreachableMessage(error, "PayFast") };
     }
   },
 };
