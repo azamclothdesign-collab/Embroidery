@@ -1,16 +1,18 @@
 "use client";
 
-import { ImageOff } from "lucide-react";
+import { ImageOff, Plus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { mediaUrl } from "@/lib/mediaLoader";
+import { Lightbox, type LightboxLabels } from "./Lightbox";
 
 /**
  * Product gallery. Natural aspect, hard max-width so tall/wide embroidery
  * files cannot expand the page past the phone viewport.
  */
-export function Gallery({ images, alt, emptyLabel }: { images: string[]; alt: string; emptyLabel: string }) {
+export function Gallery({ images, alt, emptyLabel, labels }: { images: string[]; alt: string; emptyLabel: string; labels: LightboxLabels }) {
   const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
   const current = images[active] ?? null;
 
   if (current === null) {
@@ -24,7 +26,12 @@ export function Gallery({ images, alt, emptyLabel }: { images: string[]; alt: st
 
   return (
     <div className="flex w-full max-w-full min-w-0 flex-col gap-3">
-      <div className="w-full max-w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] bg-sand">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`${labels.open}: ${alt}`}
+        className="group relative block w-full max-w-full min-w-0 cursor-zoom-in overflow-hidden rounded-[var(--radius-card)] bg-sand"
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP; natural aspect avoids clip */}
         <img
           key={current}
@@ -36,7 +43,10 @@ export function Gallery({ images, alt, emptyLabel }: { images: string[]; alt: st
           sizes="(min-width: 1024px) 50vw, 100vw"
           srcSet={`${mediaUrl(current, 400)} 400w, ${mediaUrl(current, 800)} 800w, ${mediaUrl(current, 1600)} 1600w`}
         />
-      </div>
+        <span className="absolute end-3 bottom-3 flex size-11 items-center justify-center rounded-full border border-line bg-paper text-ink transition group-hover:bg-ink group-hover:text-white">
+          <Plus className="size-5" aria-hidden />
+        </span>
+      </button>
       {images.length > 1 && (
         <ul className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {images.map((image, index) => (
@@ -64,6 +74,7 @@ export function Gallery({ images, alt, emptyLabel }: { images: string[]; alt: st
           ))}
         </ul>
       )}
+      {open && <Lightbox images={images} index={active} alt={alt} labels={labels} onIndex={setActive} onClose={() => setOpen(false)} />}
     </div>
   );
 }

@@ -1,37 +1,10 @@
 "use server";
 
-import { unstable_rethrow } from "next/navigation";
 import { adminApi } from "@/features/admin/adminApi";
-import { ApiError } from "@/lib/api.server";
+import { assert, ORDER, run, SLUG, UUID } from "./adminRun";
 import type { ActionError } from "./store";
 
 export type AdminResult<T = unknown> = ({ ok: true } & { data: T }) | ActionError;
-
-async function run<T>(work: () => Promise<T>): Promise<AdminResult<T>> {
-  try {
-    return { ok: true, data: await work() };
-  } catch (error) {
-    // Let Next.js redirects (expired session) propagate untouched.
-    unstable_rethrow(error);
-    if (error instanceof ApiError) {
-      return {
-        ok: false,
-        code: error.problem.code,
-        message: error.problem.title,
-        ...(error.problem.fields === undefined ? {} : { fields: error.problem.fields }),
-      };
-    }
-    console.error(error);
-    return { ok: false, code: "unexpected", message: "Something went wrong. Please try again." };
-  }
-}
-
-const UUID = /^[0-9a-f-]{36}$/i;
-const ORDER = /^EMB-[0-9A-Z]{10}$/;
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const assert = (ok: boolean) => {
-  if (!ok) throw new ApiError({ status: 400, code: "bad_request", title: "Invalid request" });
-};
 
 // ---------- Catalog ----------
 export async function saveCategoryAction(id: string | null, input: unknown) {

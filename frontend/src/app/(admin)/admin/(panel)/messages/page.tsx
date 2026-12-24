@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AlertTriangle } from "lucide-react";
 import { adminApi } from "@/features/admin/adminApi";
 import { MessageActions } from "@/features/admin/MessageActions";
 import { EmptyState, PageHeader, shortDate } from "@/features/admin/ui";
@@ -14,6 +15,8 @@ type Message = {
   message: string;
   is_read: boolean;
   created_at: string;
+  /** null: received before this was tracked, "": emailed to you, otherwise why the email failed. */
+  email_error: string | null;
 };
 
 export default async function MessagesPage() {
@@ -65,6 +68,14 @@ export default async function MessagesPage() {
               <p className="mt-3 whitespace-pre-wrap text-ink-soft" dir="auto">
                 {m.message}
               </p>
+              {m.email_error !== null && m.email_error.length > 0 && (
+                <p className="mt-3 flex items-start gap-2 rounded-xl bg-danger-soft px-3 py-2 text-sm text-ink">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                  <span className="min-w-0 break-words">
+                    <strong className="font-semibold text-danger">This message was saved here but not emailed to you.</strong> {m.email_error}
+                  </span>
+                </p>
+              )}
               <MessageActions
                 id={m.id}
                 name={m.name}

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FORMATS, getProducts, type ProductQuery } from "@/features/store/data";
+import { getProducts, getStorefront, type ProductQuery } from "@/features/store/data";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { ListingToolbar } from "./ListingToolbar";
@@ -19,7 +19,7 @@ export async function ProductListing({
   locale: Locale;
   t: Dictionary;
 }) {
-  const result = await getProducts({ ...query, limit: 24 });
+  const [result, { formats }] = await Promise.all([getProducts({ ...query, limit: 24 }), getStorefront()]);
   const pageHref = (page: number) => {
     const params = new URLSearchParams();
     if (query.q) params.set("q", query.q);
@@ -44,7 +44,7 @@ export async function ProductListing({
             { value: "name", label: t.listing.sortName },
           ]}
           formatLabel={t.listing.format}
-          formats={[{ value: "", label: t.listing.allFormats }, ...FORMATS.map((format) => ({ value: format, label: format }))]}
+          formats={[{ value: "", label: t.listing.allFormats }, ...formats.map((format) => ({ value: format, label: format }))]}
           saleLabel={t.listing.onSale}
         />
       </Suspense>

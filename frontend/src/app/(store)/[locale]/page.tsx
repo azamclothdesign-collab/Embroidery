@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { AdBanner, AdSideBox } from "@/features/ads/HomeAds";
 import { HeroText } from "@/features/store/components/HeroText";
 import { Marquee } from "@/features/store/components/Marquee";
 import { ProductGrid } from "@/features/store/components/ProductCard";
 import { CategoryGrid, FaqList, FormatsStrip, HowItWorks, SectionHeader } from "@/features/store/components/Sections";
-import { getCategories, getMethods, getProducts, getStorefront } from "@/features/store/data";
+import { getAds, getCategories, getMethods, getProducts, getStorefront } from "@/features/store/data";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildMetadata, faqJsonLd } from "@/lib/seo";
 import { pick } from "@/lib/types";
@@ -32,12 +33,13 @@ export default async function HomePage({ params }: Props) {
   const storefront = await getStorefront();
   const { home } = storefront;
 
-  const [categories, featured, fresh, sale, methods] = await Promise.all([
+  const [categories, featured, fresh, sale, methods, ads] = await Promise.all([
     getCategories(),
     getProducts({ featured: true, sort: "new", limit: 4 }),
     home.showNewArrivals ? getProducts({ sort: "new", limit: 8 }) : null,
     home.showSale ? getProducts({ onSale: true, sort: "new", limit: 4 }) : null,
     getMethods(),
+    getAds(),
   ]);
 
   return (
@@ -51,6 +53,8 @@ export default async function HomePage({ params }: Props) {
         trust={{ instant: t.home.trustInstant, secure: t.home.trustSecure, formats: t.home.trustFormats }}
       />
       <Marquee announcement={storefront.announcement} locale={locale} />
+      <AdBanner ads={ads} labels={t.ads} />
+      <AdSideBox ads={ads} labels={t.ads} />
 
       <section id="categories" className="scroll-mt-20 pt-5 pb-12 sm:pt-6 sm:pb-16" aria-labelledby="categories-title">
         <div className="container-page">

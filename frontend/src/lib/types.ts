@@ -57,6 +57,8 @@ export type Storefront = {
     logo: string;
     social: { facebook: string; instagram: string; youtube: string; tiktok: string };
     downloadLimit: number;
+    /** Days a paid order can be downloaded, counted from payment confirmation. */
+    downloadDays: number;
     accessDays: number;
   };
   home: {
@@ -74,6 +76,23 @@ export type Storefront = {
   faq: { items: Array<{ q: Localized; a: Localized }> };
   seo: { titleSuffix: string; description: Localized };
   pages: Array<{ slug: string; title: Localized }>;
+  /** Format labels offered in the shop filter. */
+  formats: string[];
+};
+
+export type DesignFormat = { code: string; isBuiltin: boolean; productCount: number };
+
+export type Ad = {
+  id: string;
+  title: string;
+  /** Tall 1:2 picture for the box beside the page. */
+  image: string;
+  /** Wide 3:1 picture for phones and small screens. */
+  wideImage: string | null;
+  linkUrl: string;
+  seconds: number;
+  isActive: boolean;
+  updatedAt: string;
 };
 
 export type CmsPage = { slug: string; title: Localized; body: Localized; seoDescription: Localized; updatedAt: string };
@@ -104,6 +123,9 @@ export type CustomerOrder = {
   canPay: boolean;
   bankProof: { status: string; createdAt: string } | null;
   downloadLimit: number;
+  /** null on orders placed before the time limit existed. */
+  downloadsExpireAt: string | null;
+  downloadsExpired: boolean;
   lines: Array<{
     id: string;
     slug: string;

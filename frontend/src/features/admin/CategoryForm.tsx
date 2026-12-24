@@ -8,7 +8,7 @@ import { saveCategoryAction } from "@/actions/admin";
 import type { Category } from "@/lib/types";
 import { BilingualRow, SeoPreview, TextArea, TextField, Toggle, slugify } from "./fields";
 import { Panel } from "./ui";
-import { ImagesField } from "./uploads";
+import { ImagesField } from "./pictures/ImagesField";
 
 export function CategoryForm({ category, siteUrl }: { category: Category | null; siteUrl: string }) {
   const router = useRouter();

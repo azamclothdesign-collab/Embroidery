@@ -64,8 +64,8 @@ export function OrderControls({ number, status, method }: { number: string; stat
         Email order link to customer
       </OpButton>
       {paid && (
-        <OpButton id="reset" busy={busy} pending={pending} icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => run("reset", { kind: "reset-downloads" }, "Download counters reset")}>
-          Reset download limit
+        <OpButton id="reset" busy={busy} pending={pending} icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => run("reset", { kind: "reset-downloads" }, "Downloads opened again")}>
+          Allow download again
         </OpButton>
       )}
       {paid ? (

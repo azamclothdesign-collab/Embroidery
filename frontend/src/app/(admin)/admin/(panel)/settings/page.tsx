@@ -19,7 +19,9 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" />
       <div className="space-y-6">
         <StoreEditor initial={store} />
-        <SmtpEditor initial={smtp} />
+        <div id="email" className="scroll-mt-20">
+          <SmtpEditor initial={smtp} />
+        </div>
         <Panel title="Activity log" description="The last 100 admin actions. Secrets are never logged.">
           <ol className="divide-y divide-line text-sm">
             {audit.items.map((entry) => (

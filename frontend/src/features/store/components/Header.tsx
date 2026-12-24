@@ -37,7 +37,7 @@ export function Header({ storefront, locale, t }: { storefront: Storefront; loca
           <DesktopNav links={links} />
         </nav>
         <div className="flex items-center gap-0.5">
-          <SearchToggle locale={locale} label={t.nav.search} close={t.nav.close} />
+          <SearchToggle locale={locale} label={t.nav.search} close={t.nav.close} picture={t.pictureSearch} />
           <LanguageSwitch locale={locale} labels={{ language: t.nav.language, languageLabel: t.nav.languageLabel }} />
           <CartButton label={t.nav.cart} />
         </div>

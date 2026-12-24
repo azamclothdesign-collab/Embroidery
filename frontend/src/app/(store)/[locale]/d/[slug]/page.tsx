@@ -68,7 +68,7 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="mt-5 grid w-full min-w-0 max-w-full grid-cols-1 gap-7 lg:mt-6 lg:grid-cols-2 lg:gap-14">
         <div className="w-full min-w-0 max-w-full">
-          <Gallery images={product.images} alt={name} emptyLabel={t.product.noImage} />
+          <Gallery images={product.images} alt={name} emptyLabel={t.product.noImage} labels={{ ...t.gallery, close: t.nav.close }} />
         </div>
 
         <div className="w-full min-w-0 max-w-full lg:sticky lg:top-28 lg:self-start">

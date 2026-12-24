@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { JsonLd } from "@/components/JsonLd";
+import { ContactEmail } from "@/features/store/components/ContactEmail";
 import { ContactForm } from "@/features/store/components/Forms";
 import { getStorefront } from "@/features/store/data";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -32,10 +33,7 @@ export default async function ContactPage({ params }: Props) {
         <p className="mt-4 max-w-md text-lg text-ink-soft">{t.contact.text}</p>
         <ul className="mt-8 space-y-4">
           {store.email && (
-            <li className="flex items-center gap-3">
-              <Mail className="size-5 text-teal" aria-hidden />
-              <a href={`mailto:${store.email}`} className="link">{store.email}</a>
-            </li>
+            <ContactEmail email={store.email} labels={{ copy: t.contact.copyEmail, copied: t.contact.copied, copyFailed: t.contact.copyFailed, gmail: t.contact.gmail }} />
           )}
           {store.phone && (
             <li className="flex items-center gap-3">

@@ -21,7 +21,7 @@ export default function AdminRootLayout({ children }: { children: ReactNode }) {
     <html lang="en" dir="ltr" className={`${nourd.variable} ${nastaliq.variable}`}>
       <body className="min-h-dvh bg-ivory">
         {children}
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster position="bottom-right" richColors closeButton />
       </body>
     </html>
   );

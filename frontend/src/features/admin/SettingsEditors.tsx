@@ -7,7 +7,7 @@ import { saveSettingAction, saveSmtpAction, testSmtpAction } from "@/actions/adm
 import type { Storefront } from "@/lib/types";
 import { BilingualRow, TextField, Toggle } from "./fields";
 import { Panel } from "./ui";
-import { ImagesField } from "./uploads";
+import { ImagesField } from "./pictures/ImagesField";
 import { useSave } from "./useSave";
 
 export function StoreEditor({ initial }: { initial: Storefront["store"] }) {
@@ -41,8 +41,9 @@ export function StoreEditor({ initial }: { initial: Storefront["store"] }) {
             <TextField key={key} id={`social-${key}`} label={`${key[0]?.toUpperCase()}${key.slice(1)} URL`} dir="ltr" placeholder="https://" value={v.social[key]} onChange={(x) => social(key, x)} />
           ))}
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField id="dl-limit" label="Downloads per design" type="number" dir="ltr" value={String(v.downloadLimit)} onChange={(x) => setV((c) => ({ ...c, downloadLimit: Math.min(100, Math.max(1, Number.parseInt(x || "1", 10) || 1)) }))} />
+        <div className="grid gap-4 md:grid-cols-3">
+          <TextField id="dl-limit" label="Downloads per design" help="Applies to new orders." type="number" dir="ltr" value={String(v.downloadLimit)} onChange={(x) => setV((c) => ({ ...c, downloadLimit: Math.min(100, Math.max(1, Number.parseInt(x || "1", 10) || 1)) }))} />
+          <TextField id="dl-days" label="Downloads open for (days)" help="Counted from payment confirmation. Applies to new orders." type="number" dir="ltr" value={String(v.downloadDays)} onChange={(x) => setV((c) => ({ ...c, downloadDays: Math.min(365, Math.max(1, Number.parseInt(x || "1", 10) || 1)) }))} />
           <TextField id="access-days" label="Order link valid for (days)" type="number" dir="ltr" value={String(v.accessDays)} onChange={(x) => setV((c) => ({ ...c, accessDays: Math.min(365, Math.max(1, Number.parseInt(x || "1", 10) || 1)) }))} />
         </div>
         <div className="max-w-xs">

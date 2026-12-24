@@ -26,6 +26,8 @@ type Detail = {
     providerTxnId: string | null;
     paidAt: string | null;
     createdAt: string;
+    downloadLimit: number;
+    downloadsExpireAt: string | null;
     lines: Array<{ id: string; productSlug: string; name: { en: string }; priceMinor: number; packageName: string; downloadCount: number }>;
   };
   events: Array<{ provider: string; kind: string; verified: boolean; created_at: string }>;
@@ -77,12 +79,17 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ nu
                 <li key={line.id} className="flex items-center justify-between gap-4 py-3">
                   <div className="min-w-0">
                     <Link href={`/en/d/${line.productSlug}`} target="_blank" className="font-semibold hover:text-saffron-strong">{line.name.en}</Link>
-                    <p className="truncate text-xs text-muted">{line.packageName} · downloaded {line.downloadCount}×</p>
+                    <p className="truncate text-xs text-muted">{line.packageName} · downloaded {line.downloadCount} of {order.downloadLimit}×</p>
                   </div>
                   <span className="font-semibold">{rupees(line.priceMinor)}</span>
                 </li>
               ))}
             </ul>
+            {order.status === "paid" && order.downloadsExpireAt !== null && (
+              <p className="mt-1 text-sm text-ink-soft">
+                Download period ends {shortDate(order.downloadsExpireAt)}
+              </p>
+            )}
             <dl className="mt-4 space-y-1 border-t border-line pt-4 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{rupees(order.subtotalMinor)}</dd></div>
               {order.discountMinor > 0 && <div className="flex justify-between text-success"><dt>Discount {order.couponCode ? `(${order.couponCode})` : ""}</dt><dd>−{rupees(order.discountMinor)}</dd></div>}

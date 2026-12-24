@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { adminApi } from "@/features/admin/adminApi";
 import { CategoryForm } from "@/features/admin/CategoryForm";
 import { DeleteButton } from "@/features/admin/ConfirmButtons";
@@ -37,9 +37,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
           : {
               description: `${category.productCount} published designs`,
               actions: (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/admin/products/new?categoryId=${category.id}`} className="btn btn-primary">
-                    Add design
+                    <Plus className="size-4" aria-hidden /> Add design
+                  </Link>
+                  <Link href={`/admin/categories/${category.id}/designs`} className="btn btn-outline">
+                    <Pencil className="size-4" aria-hidden /> Edit designs
                   </Link>
                   <DeleteButton kind="category" id={category.id} redirectTo="/admin/categories" />
                 </div>

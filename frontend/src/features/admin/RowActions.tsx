@@ -11,6 +11,8 @@ import { cn } from "@/lib/cn";
 type Props = {
   editHref: string;
   editLabel: string;
+  /** Shows the word "Edit" next to the pencil. */
+  editText?: boolean;
   deleteLabel: string;
   deleteConfirmLabel?: string;
   onDelete: () => Promise<AdminResult>;
@@ -22,6 +24,7 @@ type Props = {
 export function RowActions({
   editHref,
   editLabel,
+  editText = false,
   deleteLabel,
   deleteConfirmLabel = "Confirm delete",
   onDelete,
@@ -38,10 +41,11 @@ export function RowActions({
         href={editHref}
         aria-label={editLabel}
         title={editLabel}
-        className="icon-btn text-ink-soft hover:bg-sand hover:text-ink"
+        className={editText ? "btn btn-outline px-4 text-sm" : "icon-btn text-ink-soft hover:bg-sand hover:text-ink"}
         onClick={(e) => e.stopPropagation()}
       >
         <Pencil className="size-4" aria-hidden />
+        {editText && "Edit"}
       </Link>
       <button
         type="button"

@@ -11,7 +11,7 @@ import { NavRow } from "./NavRow";
 import { RowActions } from "./RowActions";
 import { StatusBadge, rupees } from "./ui";
 
-export function ProductTable({ products }: { products: Product[] }) {
+export function ProductTable({ products, editText = false }: { products: Product[]; editText?: boolean }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
@@ -120,6 +120,7 @@ export function ProductTable({ products }: { products: Product[] }) {
                   <td className="px-4 py-3 text-end">
                     <RowActions
                       editHref={href}
+                      editText={editText}
                       editLabel={`Edit ${product.name.en}`}
                       deleteLabel={`Delete ${product.name.en}`}
                       deleteConfirmLabel="Confirm delete design"

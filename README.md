@@ -51,7 +51,7 @@ For local dev set `NODE_ENV=development` and `SITE_URL=http://localhost:3000` in
 ### Checks
 
 ```bash
-cd backend  && npm run typecheck && npm test
+cd backend  && npm run typecheck && npm test   # TEST_DATABASE_URL=<empty test database> also runs the database tests
 cd frontend && npm run lint && npm run typecheck && npm run build
 ```
 
@@ -151,9 +151,10 @@ valid na ho woh **Draft** mein aata hai. Dobara chalana safe hai (existing slugs
 Overview (sales chart, KPIs, top designs, pending tasks) · Orders (filters, search, CSV export, mark paid,
 re-check with gateway, receipt approve/reject, resend link, reset downloads, refund/cancel, payment timeline) ·
 Designs (inventory, bulk publish/unpublish/archive, bilingual fields, multi-image upload, ZIP upload with
-progress + validation, SEO preview) · Categories · Coupons · Storefront (home heading/text, announcement strip,
+progress + validation, SEO preview; Ctrl+V paste, crop and edit pictures; add your own file formats) · Categories
+(each with its own design list) · Coupons · Ads (rotating pictures beside the home page) · Storefront (home heading/text, announcement strip,
 FAQ, default SEO) · Pages (about/policies, bilingual) · Messages · Payments · Settings (store info, logo, socials,
-download limit, SMTP + test email, activity log) · Account (change email/password).
+download limit + days, SMTP + test email, activity log) · Account (change email/password).
 
 ---
 

@@ -32,7 +32,7 @@ export default async function DesignsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const query = readListParams(await searchParams);
+  const query = readListParams(await searchParams, (await getStorefront()).formats);
 
   return (
     <div className="container-page py-10 sm:py-14">

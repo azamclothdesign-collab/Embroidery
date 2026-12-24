@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/features/cart/CartProvider";
+import { PictureSearch } from "@/features/pictureSearch/PictureSearch";
+import type { PictureSearchLabels } from "@/features/pictureSearch/usePictureSearch";
 import { switchLocalePath } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
@@ -47,7 +49,7 @@ export function LanguageSwitch({ locale, labels }: { locale: Locale; labels: Pic
   );
 }
 
-export function SearchToggle({ locale, label, close }: { locale: Locale; label: string; close: string }) {
+export function SearchToggle({ locale, label, close, picture }: { locale: Locale; label: string; close: string; picture: PictureSearchLabels }) {
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -86,11 +88,14 @@ export function SearchToggle({ locale, label, close }: { locale: Locale; label: 
               <label htmlFor="site-search" className="sr-only">
                 {label}
               </label>
-              <input id="site-search" ref={inputRef} type="search" name="q" maxLength={80} placeholder={label} className="field" />
+              <div className="relative min-w-0 flex-1">
+                <input id="site-search" ref={inputRef} type="search" name="q" maxLength={80} placeholder={label} className="field pe-13" />
+                <PictureSearch locale={locale} labels={picture} closeLabel={close} className="absolute end-0.5 top-0.5" onFound={() => setOpen(false)} />
+              </div>
               <button type="submit" className="btn btn-dark" aria-label={label}>
                 <Search className="size-5" aria-hidden />
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>
+              <button type="button" className="btn btn-ghost hidden sm:inline-flex" onClick={() => setOpen(false)}>
                 {close}
               </button>
             </div>

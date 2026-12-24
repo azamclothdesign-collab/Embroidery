@@ -5,21 +5,23 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveProductAction } from "@/actions/admin";
-import type { Category, Product } from "@/lib/types";
+import type { Category, DesignFormat, Product } from "@/lib/types";
 import { BilingualRow, SeoPreview, TextArea, TextField, Toggle, fromMinor, slugify, toMinor } from "./fields";
+import { FormatsField } from "./FormatsField";
 import { Panel } from "./ui";
-import { ImagesField, ZipField, type PackageInfo } from "./uploads";
-
-const FORMATS = ["DST", "EMB"] as const;
+import { ImagesField } from "./pictures/ImagesField";
+import { ZipField, type PackageInfo } from "./uploads";
 
 export function ProductForm({
   product,
   categories,
+  formats,
   siteUrl,
   initialCategoryId,
 }: {
   product: Product | null;
   categories: Category[];
+  formats: DesignFormat[];
   siteUrl: string;
   initialCategoryId?: string;
 }) {
@@ -37,7 +39,7 @@ export function ProductForm({
     price: product ? fromMinor(product.priceMinor) : "1000",
     salePrice: fromMinor(product?.salePriceMinor ?? null),
     formats: (() => {
-      const allowed = new Set<string>(FORMATS);
+      const allowed = new Set(formats.map((format) => format.code));
       const fromProduct = (product?.formats ?? []).filter((f) => allowed.has(f));
       return fromProduct.length > 0 ? fromProduct : ["DST", "EMB"];
     })(),
@@ -97,7 +99,8 @@ export function ProductForm({
         return;
       }
       toast.success("Design saved");
-      if (product === null) router.replace(`/admin/products/${(result.data as { id: string }).id}`);
+      // A new design goes back to its category, where "Add design" is at the top.
+      if (product === null) router.replace(`/admin/categories/${v.categoryId}`);
       else router.refresh();
     });
   };
@@ -202,22 +205,7 @@ export function ProductForm({
         </Panel>
 
         <Panel title="File details">
-          <fieldset>
-            <legend className="field-label">Formats in the ZIP</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {FORMATS.map((format) => (
-                <label key={format} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold has-[:checked]:border-ink has-[:checked]:bg-sand">
-                  <input
-                    type="checkbox"
-                    className="accent-ink"
-                    checked={v.formats.includes(format)}
-                    onChange={(e) => set("formats", e.target.checked ? [...v.formats, format] : v.formats.filter((f) => f !== format))}
-                  />
-                  {format}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <FormatsField initial={formats} value={v.formats} onChange={(update) => setV((current) => ({ ...current, formats: update(current.formats) }))} error={errors.formats} />
           <div className="mt-4 grid grid-cols-2 gap-3">
             <TextField id="hoopSize" label="Hoop size" value={v.hoopSize} placeholder={'5 × 7"'} onChange={(value) => set("hoopSize", value)} />
             <TextField id="stitchCount" label="Stitches" type="number" value={v.stitchCount} onChange={(value) => set("stitchCount", value.replaceAll(/\D/g, ""))} dir="ltr" />

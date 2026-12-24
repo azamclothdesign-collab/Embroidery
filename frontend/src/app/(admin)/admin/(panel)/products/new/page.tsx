@@ -5,7 +5,7 @@ import { adminApi } from "@/features/admin/adminApi";
 import { ProductForm } from "@/features/admin/ProductForm";
 import { EmptyState, PageHeader } from "@/features/admin/ui";
 import { SITE_URL } from "@/lib/site";
-import type { Category } from "@/lib/types";
+import type { Category, DesignFormat } from "@/lib/types";
 
 export const metadata: Metadata = { title: "New design" };
 
@@ -19,7 +19,10 @@ export default async function NewProductPage({
   const params = await searchParams;
   const raw = params.categoryId;
   const requested = typeof raw === "string" ? raw : Array.isArray(raw) ? raw[0] : undefined;
-  const { items: categories } = await adminApi<{ items: Category[] }>("/v1/admin/categories");
+  const [{ items: categories }, { items: formats }] = await Promise.all([
+    adminApi<{ items: Category[] }>("/v1/admin/categories"),
+    adminApi<{ items: DesignFormat[] }>("/v1/admin/formats"),
+  ]);
   const preselect =
     requested !== undefined && UUID_RE.test(requested) && categories.some((c) => c.id === requested) ? requested : undefined;
 
@@ -35,6 +38,7 @@ export default async function NewProductPage({
         <ProductForm
           product={null}
           categories={categories}
+          formats={formats}
           siteUrl={SITE_URL}
           {...(preselect !== undefined ? { initialCategoryId: preselect } : {})}
         />

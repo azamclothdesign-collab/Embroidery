@@ -43,7 +43,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const category = await getCategory(slug);
   if (category === null) notFound();
   const t = getDictionary(locale);
-  const query = { ...readListParams(await searchParams), category: category.slug };
+  const query = { ...readListParams(await searchParams, (await getStorefront()).formats), category: category.slug };
   const name = pick(category.name, locale);
   const intro = pick(category.intro, locale);
   const firstPage = await listingItems({ category: category.slug, sort: "new" });

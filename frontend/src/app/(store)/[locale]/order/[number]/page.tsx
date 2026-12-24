@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Clock, Download, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Download, MessageCircle, XCircle } from "lucide-react";
 import { BankProofForm, PayButton } from "@/features/orders/OrderActions";
+import { getStorefront } from "@/features/store/data";
 import { Totals } from "@/features/checkout/CartView";
 import { apiOrNull } from "@/lib/api.server";
 import { cn } from "@/lib/cn";
@@ -11,6 +12,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getOrderToken } from "@/lib/session.server";
 import { pick, type CustomerOrder } from "@/lib/types";
+import { whatsappUrl } from "@/lib/whatsapp";
 
 type Props = {
   params: Promise<{ locale: string; number: string }>;
@@ -49,6 +51,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   }
 
   const paid = order.status === "paid";
+  // Time is over, or every design was downloaded as often as allowed.
+  const finished = paid && (order.downloadsExpired || order.lines.every((line) => line.downloadUrl === null));
   const startFailed = payment === "start_failed";
   const note =
     payment === "review"
@@ -56,7 +60,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
       : startFailed
         ? t.order.startFailedNote
         : paid
-          ? t.order.paidNote
+          ? finished
+            ? t.order.expiredNote
+            : t.order.paidNote
           : order.status === "awaiting_verification"
             ? t.order.awaitingNote
             : order.status === "failed"
@@ -65,6 +71,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const tone = paid ? "success" : order.status === "failed" || order.status === "cancelled" ? "danger" : "waiting";
   const Icon = tone === "success" ? CheckCircle2 : tone === "danger" ? XCircle : Clock;
   const proof = order.bankProof;
+  const blocked = paid && order.lines.some((line) => line.downloadUrl === null);
+  const whatsapp = blocked ? whatsappUrl((await getStorefront()).store.whatsapp, t.order.askMessage(order.number)) : null;
 
   return (
     <div className="container-page max-w-4xl py-10 sm:py-14">
@@ -160,15 +168,34 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     <span className="text-xs text-muted">{t.order.downloadsLeft(line.downloadsLeft)}</span>
                   </div>
                 ) : (
-                  <span className="text-sm font-semibold text-danger">{t.order.limitReached}</span>
+                  <span className="text-sm font-semibold text-danger">{t.order.downloadExpired}</span>
                 ))}
             </li>
           ))}
         </ul>
+        {paid && !finished && order.downloadsExpireAt !== null && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-ink-soft">
+            <Clock className="mt-0.5 size-4 shrink-0 text-teal" aria-hidden />
+            {t.order.downloadWindow(order.downloadLimit, formatDate(order.downloadsExpireAt, locale))}
+          </p>
+        )}
+        {blocked && (
+          <div className="mt-4 flex flex-col items-start gap-3 rounded-[var(--radius-card)] bg-sand p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-semibold">{whatsapp === null ? t.order.expiredHelpNoWhatsapp : t.order.expiredHelp}</p>
+            {whatsapp === null ? (
+              <Link href={`/${locale}/contact`} className="btn btn-dark shrink-0">{t.nav.contact}</Link>
+            ) : (
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-dark shrink-0">
+                <MessageCircle className="size-4" aria-hidden />
+                {t.order.askWhatsapp}
+              </a>
+            )}
+          </div>
+        )}
         <div className="mt-4 ms-auto max-w-sm">
           <Totals quote={order} locale={locale} labels={{ subtotal: t.cart.subtotal, discount: t.cart.discount, total: t.cart.total }} />
         </div>
-        <p className="mt-6 text-sm text-muted">{t.order.saveLink}</p>
+        {!finished && <p className="mt-6 text-sm text-muted">{t.order.saveLink}</p>}
       </section>
     </div>
   );

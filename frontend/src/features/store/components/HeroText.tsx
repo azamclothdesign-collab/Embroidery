@@ -3,9 +3,10 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowRight, Download, Layers, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
-import { EmbroideryMachine } from "./EmbroideryMachine";
+import machine from "@/assets/embroidery-machine.webp";
 import { StitchLine } from "./StitchLine";
 
 gsap.registerPlugin(useGSAP);
@@ -46,7 +47,7 @@ export function HeroText({ heading, text, primary, secondary, trust }: Props) {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_0%,var(--color-saffron-soft),transparent_70%)]" />
       <div className="container-page relative flex flex-col items-center py-4 text-center sm:py-5 lg:py-6">
         <div data-fade className="mb-2.5 flex w-full items-center justify-center sm:mb-3">
-          <EmbroideryMachine className="h-auto w-36 sm:w-44 lg:w-48" />
+          <Image src={machine} alt="" priority unoptimized className="h-24 w-auto sm:h-[7.25rem] lg:h-[7.875rem]" />
         </div>
         <h1 className="max-w-3xl text-[1.7rem] leading-[1.12] sm:text-[2.15rem] lg:text-[2.5rem]" aria-label={heading}>
           {words.map((word, index) => (

@@ -8,6 +8,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Package,
   PanelsTopLeft,
@@ -22,7 +23,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { logoutAction } from "@/actions/adminAuth";
 import { cn } from "@/lib/cn";
-import { BrandMark } from "@/features/store/components/StitchLine";
+import { StoreMark } from "@/features/store/components/StoreMark";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -31,6 +32,7 @@ const NAV = [
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
   { href: "/admin/content", label: "Storefront", icon: PanelsTopLeft },
+  { href: "/admin/ads", label: "Ads", icon: Megaphone },
   { href: "/admin/pages", label: "Pages", icon: FileText },
   { href: "/admin/messages", label: "Messages", icon: Inbox },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
@@ -38,7 +40,7 @@ const NAV = [
   { href: "/admin/account", label: "Account", icon: UserCog },
 ];
 
-export function AdminShell({ email, badges, children }: { email: string; badges: Record<string, number>; children: ReactNode }) {
+export function AdminShell({ email, logo, badges, children }: { email: string; logo: string; badges: Record<string, number>; children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -89,7 +91,7 @@ export function AdminShell({ email, badges, children }: { email: string; badges:
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-e border-line bg-paper lg:flex">
         <Link href="/admin" className="flex h-16 items-center gap-2.5 border-b border-line px-5 font-semibold">
-          <BrandMark className="size-8" />
+          <StoreMark logo={logo} className="size-9" />
           Store admin
         </Link>
         <div className="flex flex-1 flex-col overflow-y-auto">{nav}</div>
@@ -100,7 +102,10 @@ export function AdminShell({ email, badges, children }: { email: string; badges:
         <button type="button" className="icon-btn" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
           <Menu className="size-5" aria-hidden />
         </button>
-        <span className="font-semibold">Store admin</span>
+        <span className="flex items-center gap-2 font-semibold">
+          <StoreMark logo={logo} className="size-8" />
+          Store admin
+        </span>
         <span className="size-11" />
       </header>
       {open && (
@@ -108,7 +113,10 @@ export function AdminShell({ email, badges, children }: { email: string; badges:
           <button type="button" className="absolute inset-0 bg-ink/40" aria-label="Close menu" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 start-0 flex w-72 flex-col bg-paper">
             <div className="flex h-14 items-center justify-between border-b border-line px-3">
-              <span className="px-2 font-semibold">Menu</span>
+              <span className="flex items-center gap-2 px-2 font-semibold">
+                <StoreMark logo={logo} className="size-8" />
+                Menu
+              </span>
               <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Close menu">
                 <X className="size-5" aria-hidden />
               </button>
