@@ -3,6 +3,7 @@ import { config } from "./platform/config.ts";
 import { pool } from "./platform/db.ts";
 import { ensureStorage } from "./platform/storage.ts";
 import { bootstrapAdmin } from "./features/admin/bootstrapAdmin.ts";
+import { indexInBackground } from "./features/imageSearch/imageIndex.ts";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -13,6 +14,8 @@ async function main(): Promise<void> {
 
   const app = await buildApp();
   await app.listen({ host: config.HOST, port: config.PORT });
+  // Adds any design picture that "search by picture" does not know yet; does nothing once all are indexed.
+  indexInBackground();
 
   let stopping = false;
   const shutdown = (signal: string) => {

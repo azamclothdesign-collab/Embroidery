@@ -37,9 +37,11 @@ export async function markOrderPaid(input: PaidInput): Promise<PaidResult> {
       return { outcome: "amount_mismatch" as const, order, token: null };
     }
 
-    await db.query(
-      `UPDATE orders SET status = 'paid', paid_at = NOW(), provider_txn_id = COALESCE($2, provider_txn_id)
-       WHERE id = $1 AND status <> 'paid'`,
+    // The download window starts here, so asking for a fresh link later can never extend it.
+    const updated = await db.query<{ paid_at: Date; downloads_expire_at: Date | null }>(
+      `UPDATE orders SET status = 'paid', paid_at = NOW(), provider_txn_id = COALESCE($2, provider_txn_id),
+         downloads_expire_at = NOW() + make_interval(days => download_days)
+       WHERE id = $1 AND status <> 'paid' RETURNING paid_at, downloads_expire_at`,
       [order.id, input.txnId],
     );
     await recordPaymentEvent(
@@ -57,7 +59,14 @@ export async function markOrderPaid(input: PaidInput): Promise<PaidResult> {
       await audit(input.adminId ?? null, "order.marked_paid", { number: order.number }, input.ip ?? "", db);
     }
     const token = await issueAccessToken(order.id, store.accessDays, db);
-    return { outcome: "paid" as const, order: { ...order, status: "paid" as const }, token };
+    const row = updated.rows[0];
+    const paidOrder: Order = {
+      ...order,
+      status: "paid",
+      paidAt: row?.paid_at.toISOString() ?? null,
+      downloadsExpireAt: row?.downloads_expire_at?.toISOString() ?? null,
+    };
+    return { outcome: "paid" as const, order: paidOrder, token };
   });
 
   if (result.outcome === "paid" && result.token !== null) {

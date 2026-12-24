@@ -127,12 +127,14 @@ export async function createOrder(input: CreateOrderInput): Promise<{ number: st
       }
       const order = await db.query<{ id: string; number: string }>(
         `INSERT INTO orders (number, status, payment_method, customer_name, customer_email, customer_phone, locale,
-           subtotal_minor, discount_minor, total_minor, coupon_code, idempotency_key, request_hash, client_ip)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id, number`,
+           subtotal_minor, discount_minor, total_minor, coupon_code, idempotency_key, request_hash, client_ip,
+           download_limit, download_days)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id, number`,
         [
           createOrderNumber(), manual ? "awaiting_verification" : "pending_payment", input.method, input.name,
           input.email.toLowerCase(), input.phone, input.locale, totals.subtotalMinor, totals.discountMinor,
           totals.totalMinor, coupon?.code ?? null, input.idempotencyKey, requestHash, input.ip,
+          store.downloadLimit, store.downloadDays,
         ],
       );
       const row = order.rows[0];
@@ -161,7 +163,6 @@ export async function createOrder(input: CreateOrderInput): Promise<{ number: st
 
 /** What the customer sees on the order page (only after the access token was checked). */
 export async function customerView(order: Order) {
-  const store = await getSetting("store");
   const methods = await publicMethods();
   const method = methods.find((m) => m.code === order.paymentMethod) ?? null;
   const proof = await pool.query<{ status: string; created_at: Date }>(
@@ -169,6 +170,7 @@ export async function customerView(order: Order) {
     [order.id],
   );
   const paid = order.status === "paid";
+  const expired = order.downloadsExpireAt !== null && Date.parse(order.downloadsExpireAt) <= Date.now();
   return {
     number: order.number,
     status: order.status,
@@ -183,15 +185,17 @@ export async function customerView(order: Order) {
     paidAt: order.paidAt,
     canPay: (order.status === "pending_payment" || order.status === "failed") && method?.kind === "gateway",
     bankProof: proof.rows[0] === undefined ? null : { status: proof.rows[0].status, createdAt: proof.rows[0].created_at.toISOString() },
-    downloadLimit: store.downloadLimit,
+    downloadLimit: order.downloadLimit,
+    downloadsExpireAt: order.downloadsExpireAt,
+    downloadsExpired: expired,
     lines: order.lines.map((line) => ({
       id: line.id,
       slug: line.productSlug,
       name: line.name,
       image: line.image,
       priceMinor: line.priceMinor,
-      downloadsLeft: Math.max(0, store.downloadLimit - line.downloadCount),
-      downloadUrl: paid && line.downloadCount < store.downloadLimit ? signedDownloadUrl(line.id) : null,
+      downloadsLeft: Math.max(0, order.downloadLimit - line.downloadCount),
+      downloadUrl: paid && !expired && line.downloadCount < order.downloadLimit ? signedDownloadUrl(line.id) : null,
     })),
   };
 }

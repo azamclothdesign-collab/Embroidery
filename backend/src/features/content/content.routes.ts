@@ -4,12 +4,14 @@ import { encryptSecret } from "../../platform/crypto.ts";
 import { isUniqueViolation, pool } from "../../platform/db.ts";
 import { conflict, notFound } from "../../platform/errors.ts";
 import { clientIp, htmlEscape, parse, requireInternal } from "../../platform/http.ts";
-import { emailLayout, sendMail, verifySmtp } from "../../platform/mailer.ts";
+import { deliverMail, emailLayout, verifySmtp } from "../../platform/mailer.ts";
+import { emailHealth } from "../../platform/emailHealth.ts";
 import { consume, policies } from "../../platform/rateLimit.ts";
 import { getSetting, saveSetting, settingSchemas } from "../../platform/settingsStore.ts";
 import { audit, listAudit } from "../admin/audit.ts";
 import { getAdmin, requireReadyAdmin } from "../admin/adminGuard.ts";
 import { slugRule } from "../catalog/catalog.schemas.ts";
+import { storefrontFormats } from "../catalog/formats.repo.ts";
 
 const EDITABLE = ["store", "home", "announcement", "faq", "seo"] as const;
 
@@ -38,12 +40,13 @@ const pageInput = z.object({
 export async function contentRoutes(app: FastifyInstance): Promise<void> {
   // ---------- Public ----------
   app.get("/v1/storefront", { preHandler: requireInternal }, async () => {
-    const [store, home, announcement, faq, seo, pages] = await Promise.all([
+    const [store, home, announcement, faq, seo, pages, formats] = await Promise.all([
       getSetting("store"), getSetting("home"), getSetting("announcement"), getSetting("faq"), getSetting("seo"),
       pool.query<{ slug: string; title_en: string; title_ur: string }>(`SELECT slug, title_en, title_ur FROM pages ORDER BY slug`),
+      storefrontFormats(),
     ]);
     return {
-      store, home, announcement, faq, seo,
+      store, home, announcement, faq, seo, formats,
       pages: pages.rows.map((row) => ({ slug: row.slug, title: { en: row.title_en, ur: row.title_ur } })),
     };
   });
@@ -80,18 +83,25 @@ export async function contentRoutes(app: FastifyInstance): Promise<void> {
       request.body,
     );
     await consume(`contact:${clientIp(request)}`, policies.contact);
-    await pool.query(`INSERT INTO contact_messages (name, email, phone, message) VALUES ($1, $2, $3, $4)`, [
+    const saved = await pool.query<{ id: string }>(`INSERT INTO contact_messages (name, email, phone, message) VALUES ($1, $2, $3, $4) RETURNING id`, [
       body.name, body.email.toLowerCase(), body.phone, body.message,
     ]);
     const store = await getSetting("store");
-    if (store.email.length > 0) {
-      await sendMail({
+    let emailError = "";
+    if (store.email.length === 0) {
+      emailError = "No contact email is set. Add one in Settings → Store.";
+    } else {
+      const sent = await deliverMail({
         to: store.email,
+        replyTo: body.email,
         subject: `New message from ${body.name}`,
         text: `${body.name} <${body.email}> ${body.phone}\n\n${body.message}`,
         html: emailLayout(htmlEscape(store.name.en), `<p><strong>${htmlEscape(body.name)}</strong> &lt;${htmlEscape(body.email)}&gt; ${htmlEscape(body.phone)}</p><p style="white-space:pre-wrap">${htmlEscape(body.message)}</p>`),
       });
+      if (!sent.ok) emailError = sent.reason;
     }
+    // '' = emailed, text = why not, NULL = message from before this was tracked.
+    await pool.query(`UPDATE contact_messages SET email_error = $2 WHERE id = $1`, [saved.rows[0]?.id, emailError]);
     return reply.status(201).send({ ok: true });
   });
 
@@ -126,8 +136,8 @@ export async function contentRoutes(app: FastifyInstance): Promise<void> {
     const result = await verifySmtp();
     if (!result.ok) return result;
     const admin = getAdmin(request);
-    const sent = await sendMail({ to: admin.email, subject: "Test email", text: "Email settings work.", html: "<p>Email settings work.</p>" });
-    return { ok: sent, message: sent ? `Test email sent to ${admin.email}` : "Connected, but sending failed" };
+    const sent = await deliverMail({ to: admin.email, subject: "Test email", text: "Email settings work.", html: "<p>Email settings work.</p>" });
+    return { ok: sent.ok, message: sent.ok ? `Test email sent to ${admin.email}` : `Connected, but sending failed: ${sent.reason}` };
   });
 
   // ---------- Admin: pages ----------
@@ -164,6 +174,8 @@ export async function contentRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // ---------- Admin: inbox + audit ----------
+  app.get("/v1/admin/email-health", { preHandler: requireReadyAdmin }, async () => emailHealth());
+
   app.get("/v1/admin/messages", { preHandler: requireReadyAdmin }, async () => {
     const result = await pool.query(`SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 100`);
     return { items: result.rows };

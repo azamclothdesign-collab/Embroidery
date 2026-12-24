@@ -4,6 +4,7 @@ import { clientIp, parse, requireInternal } from "../../platform/http.ts";
 import { consume, policies } from "../../platform/rateLimit.ts";
 import { audit } from "../admin/audit.ts";
 import { getAdmin, requireReadyAdmin } from "../admin/adminGuard.ts";
+import { indexInBackground } from "../imageSearch/imageIndex.ts";
 import { categoryInput, listQuery, productInput, slugRule } from "./catalog.schemas.ts";
 import {
   createCategory,
@@ -95,6 +96,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/admin/products", { preHandler: requireReadyAdmin }, async (request, reply) => {
     const input = parse(productInput, request.body);
     const id = await saveProduct(null, input);
+    indexInBackground(id);
     await audit(getAdmin(request).id, "product.created", { id, slug: input.slug }, clientIp(request));
     return reply.status(201).send({ id });
   });
@@ -103,6 +105,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const { id } = parse(idParam, request.params);
     const input = parse(productInput, request.body);
     await saveProduct(id, input);
+    indexInBackground(id);
     await audit(getAdmin(request).id, "product.updated", { id, slug: input.slug, status: input.status }, clientIp(request));
     return { id };
   });

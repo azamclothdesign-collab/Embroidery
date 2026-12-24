@@ -19,6 +19,8 @@ export const settingSchemas = {
       tiktok: z.string().max(300),
     }),
     downloadLimit: z.number().int().min(1).max(100),
+    /** Days after payment during which new orders can be downloaded. */
+    downloadDays: z.number().int().min(1).max(365).default(3),
     accessDays: z.number().int().min(1).max(365),
   }),
   home: z.object({

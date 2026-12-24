@@ -17,6 +17,7 @@ export const policies = {
   contact: { capacity: 5, refillPerSecond: 1 / 120 },
   lookup: { capacity: 5, refillPerSecond: 1 / 60 },
   upload: { capacity: 30, refillPerSecond: 0.5 },
+  pictureSearch: { capacity: 8, refillPerSecond: 0.1 },
 } satisfies Record<string, RatePolicy>;
 
 /**

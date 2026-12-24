@@ -93,7 +93,14 @@ export async function orderAdminRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/admin/orders/:number/reset-downloads", { preHandler: requireReadyAdmin }, async (request) => {
     const { number } = parse(numberParam, request.params);
     const order = await findOrder({ number });
-    await pool.query(`UPDATE order_lines SET download_count = 0 WHERE order_id = $1`, [order.id]);
+    await withTransaction(async (db) => {
+      await db.query(`UPDATE order_lines SET download_count = 0 WHERE order_id = $1`, [order.id]);
+      await db.query(
+        `UPDATE orders SET downloads_expire_at = NOW() + make_interval(days => download_days)
+         WHERE id = $1 AND status = 'paid' AND download_days IS NOT NULL`,
+        [order.id],
+      );
+    });
     await audit(getAdmin(request).id, "order.downloads_reset", { number }, clientIp(request));
     return { ok: true };
   });

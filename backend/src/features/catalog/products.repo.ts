@@ -4,6 +4,7 @@ import { isUniqueViolation, pool, withTransaction } from "../../platform/db.ts";
 import { badRequest, conflict, notFound } from "../../platform/errors.ts";
 import { dirs, removeQuietly, resolveInside } from "../../platform/storage.ts";
 import { IMAGE_WIDTHS } from "../media/images.ts";
+import { assertKnownFormats } from "./formats.repo.ts";
 import type { ListQuery, ProductInput } from "./catalog.schemas.ts";
 
 /** Removes /media/{id}-*.webp files for a stored public base path. */
@@ -132,6 +133,8 @@ export async function listProducts(query: ListQuery, scope: "public" | "admin", 
   else if (status !== undefined) add("p.status = ?", status);
   if (query.category !== undefined) add("c.slug = ?", query.category);
   if (query.format !== undefined) add("? = ANY(p.formats)", query.format);
+  if (query.slugs !== undefined) add("p.slug = ANY(?::text[])", query.slugs);
+  const orderBy = query.slugs === undefined ? ORDER_BY[query.sort] : `array_position($${params.length}::text[], p.slug)`;
   if (query.onSale === "1") where.push("p.sale_price_minor IS NOT NULL");
   if (query.featured === "1") where.push("p.is_featured");
   if (query.q !== undefined && query.q.length > 0) {
@@ -142,7 +145,7 @@ export async function listProducts(query: ListQuery, scope: "public" | "admin", 
   const result = await pool.query<Row>(
     `${SELECT.replace("SELECT p.*", "SELECT p.*, COUNT(*) OVER() AS total_count")}
      ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
-     ORDER BY ${ORDER_BY[query.sort]} LIMIT $${params.length - 1} OFFSET $${params.length}`,
+     ORDER BY ${orderBy} LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
   const total = Number(result.rows[0]?.total_count ?? 0);
@@ -176,6 +179,7 @@ export async function relatedProducts(product: ProductDto, limit: number): Promi
 export async function saveProduct(id: string | null, input: ProductInput): Promise<string> {
   try {
     return await withTransaction(async (db) => {
+      await assertKnownFormats(input.formats, db);
       let pkg: { path: string; name: string; size: string; files: unknown } | null = null;
       if (input.packageId !== null) {
         const staged = await db.query<{ original_name: string; size_bytes: string; files: unknown }>(

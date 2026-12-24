@@ -12,6 +12,12 @@ function rupees(minor: number): string {
   return `Rs ${(minor / 100).toLocaleString("en-PK", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
+function deadline(iso: string, locale: Order["locale"]): string {
+  return new Intl.DateTimeFormat(locale === "ur" ? "ur-PK" : "en-PK", {
+    dateStyle: "full", timeStyle: "short", timeZone: "Asia/Karachi", numberingSystem: "latn",
+  }).format(new Date(iso));
+}
+
 const copy = {
   en: {
     receivedSubject: (n: string) => `Order ${n} received`,
@@ -20,6 +26,7 @@ const copy = {
     paidIntro: "Payment confirmed. Your ZIP files are ready to download from your order page.",
     linkSubject: (n: string) => `Your link for order ${n}`,
     linkIntro: "Here is a fresh link to your order page.",
+    downloads: (n: number, until: string) => `You can download each design ${n} times, until ${until}. Please save your files.`,
     button: "Open my order",
     total: "Total",
   },
@@ -30,6 +37,7 @@ const copy = {
     paidIntro: "ادائیگی کی تصدیق ہو گئی۔ آپ کی ZIP فائلیں آرڈر صفحے سے ڈاؤن لوڈ کے لیے تیار ہیں۔",
     linkSubject: (n: string) => `آرڈر ${n} کا لنک`,
     linkIntro: "یہ رہا آپ کے آرڈر صفحے کا نیا لنک۔",
+    downloads: (n: number, until: string) => `آپ ہر ڈیزائن ${n} بار ڈاؤن لوڈ کر سکتے ہیں، آخری وقت ${until}۔ براہ کرم اپنی فائلیں محفوظ کر لیں۔`,
     button: "میرا آرڈر کھولیں",
     total: "کل",
   },
@@ -43,6 +51,8 @@ export async function sendOrderEmail(kind: Kind, order: Order, token: string): P
   const subject = kind === "received" ? t.receivedSubject(order.number) : kind === "paid" ? t.paidSubject(order.number) : t.linkSubject(order.number);
   const intro = kind === "received" ? t.receivedIntro : kind === "paid" ? t.paidIntro : t.linkIntro;
   const link = accessUrl(order, token);
+  const active = order.status === "paid" && order.downloadsExpireAt !== null && Date.parse(order.downloadsExpireAt) > Date.now();
+  const limits = active && order.downloadsExpireAt !== null ? t.downloads(order.downloadLimit, deadline(order.downloadsExpireAt, order.locale)) : "";
   const items = order.lines
     .map((line) => `<li>${htmlEscape(order.locale === "ur" && line.name.ur ? line.name.ur : line.name.en)} — ${rupees(line.priceMinor)}</li>`)
     .join("");
@@ -50,10 +60,10 @@ export async function sendOrderEmail(kind: Kind, order: Order, token: string): P
   return sendMail({
     to: order.customerEmail,
     subject,
-    text: `${intro}\n\n${order.number}\n${t.total}: ${rupees(order.totalMinor)}\n\n${link}`,
+    text: `${intro}\n\n${limits.length > 0 ? `${limits}\n\n` : ""}${order.number}\n${t.total}: ${rupees(order.totalMinor)}\n\n${link}`,
     html: emailLayout(
       htmlEscape(store.name[order.locale] || store.name.en),
-      `<p>${htmlEscape(intro)}</p><p><strong>${order.number}</strong></p><ul>${items}</ul>
+      `<p>${htmlEscape(intro)}</p>${limits.length > 0 ? `<p>${htmlEscape(limits)}</p>` : ""}<p><strong>${order.number}</strong></p><ul>${items}</ul>
        <p><strong>${t.total}: ${rupees(order.totalMinor)}</strong></p>${emailButton(link, t.button)}`,
       order.locale === "ur" ? "rtl" : "ltr",
     ),

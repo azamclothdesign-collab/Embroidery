@@ -33,6 +33,10 @@ export type Order = {
   providerTxnId: string | null;
   clientIp: string;
   paidAt: string | null;
+  downloadLimit: number;
+  /** null = no time limit (orders placed before the limit existed). */
+  downloadDays: number | null;
+  downloadsExpireAt: string | null;
   createdAt: string;
   lines: OrderLine[];
 };
@@ -54,6 +58,9 @@ type OrderRow = {
   provider_txn_id: string | null;
   client_ip: string;
   paid_at: Date | null;
+  download_limit: number;
+  download_days: number | null;
+  downloads_expire_at: Date | null;
   created_at: Date;
 };
 
@@ -101,6 +108,9 @@ function toOrder(row: OrderRow, lines: LineRow[]): Order {
     providerTxnId: row.provider_txn_id,
     clientIp: row.client_ip,
     paidAt: row.paid_at?.toISOString() ?? null,
+    downloadLimit: row.download_limit,
+    downloadDays: row.download_days,
+    downloadsExpireAt: row.downloads_expire_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString(),
     lines: lines.filter((line) => line.order_id === row.id).map(toLine),
   };

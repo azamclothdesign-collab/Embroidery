@@ -1,9 +1,11 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { config } from "./config.ts";
 import { decryptSecret } from "./crypto.ts";
+import { recordEmailResult } from "./emailHealth.ts";
 import { getSetting } from "./settingsStore.ts";
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Mail = { to: string; subject: string; text: string; html: string; replyTo?: string };
+export type MailResult = { ok: true } | { ok: false; reason: string };
 
 type Transport = { transporter: Transporter; from: string };
 
@@ -35,19 +37,30 @@ async function resolveTransport(): Promise<Transport | null> {
  * the server rejects it — callers decide whether that matters.
  */
 export async function sendMail(mail: Mail): Promise<boolean> {
+  return (await deliverMail(mail)).ok;
+}
+
+/** Sends one email and says why when it fails. The result is also shown to the owner in Admin. */
+export async function deliverMail(mail: Mail): Promise<MailResult> {
+  const result = await attempt(mail);
+  await recordEmailResult(mail.subject, result.ok ? null : result.reason);
+  return result;
+}
+
+async function attempt(mail: Mail): Promise<MailResult> {
   try {
     const transport = await resolveTransport();
     if (transport === null) {
       console.warn(JSON.stringify({ level: "warn", msg: "smtp not configured; email skipped", subject: mail.subject }));
-      return false;
+      return { ok: false, reason: "Email is not set up yet. Fill in Settings → Email (SMTP)." };
     }
     await transport.transporter.sendMail({ from: transport.from, ...mail });
-    return true;
+    return { ok: true };
   } catch (error) {
     console.error(
       JSON.stringify({ level: "error", msg: "email send failed", subject: mail.subject, error: (error as Error).message }),
     );
-    return false;
+    return { ok: false, reason: (error as Error).message.slice(0, 300) };
   }
 }
 

@@ -9,11 +9,14 @@ import { AppError } from "./platform/errors.ts";
 import { sendProblem } from "./platform/http.ts";
 import { dirs } from "./platform/storage.ts";
 import { adminAuthRoutes } from "./features/admin/adminAuth.routes.ts";
+import { adRoutes } from "./features/ads/ads.routes.ts";
 import { catalogRoutes } from "./features/catalog/catalog.routes.ts";
+import { formatRoutes } from "./features/catalog/formats.routes.ts";
 import { contentRoutes } from "./features/content/content.routes.ts";
 import { couponRoutes } from "./features/coupons/coupons.routes.ts";
 import { overviewRoutes } from "./features/dashboard/overview.routes.ts";
 import { downloadRoutes } from "./features/downloads/downloads.ts";
+import { imageSearchRoutes } from "./features/imageSearch/imageSearch.routes.ts";
 import { mediaRoutes } from "./features/media/media.routes.ts";
 import { orderAdminRoutes } from "./features/orders/orders.admin.routes.ts";
 import { orderRoutes } from "./features/orders/orders.routes.ts";
@@ -89,7 +92,10 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(adminAuthRoutes);
   await app.register(catalogRoutes);
+  await app.register(formatRoutes);
   await app.register(mediaRoutes);
+  await app.register(adRoutes);
+  await app.register(imageSearchRoutes);
   await app.register(orderRoutes);
   await app.register(orderAdminRoutes);
   await app.register(paymentRoutes);
